@@ -139,7 +139,10 @@ export async function startVirtualDisplay(opts: { width?: number; height?: numbe
       cancelExitCleanup();
       removeAuthNow();
     };
-    const args = [display, "-screen", "0", `${size.width}x${size.height}x24`, "-nolisten", "tcp", ...(auth ? ["-auth", auth.file] : [])];
+    // -noreset: by default Xvfb resets when its last client disconnects, and a
+    // reset clears the host access list. The localuser grant below would then
+    // be gone as soon as the client that made it exits.
+    const args = [display, "-screen", "0", `${size.width}x${size.height}x24`, "-nolisten", "tcp", "-noreset", ...(auth ? ["-auth", auth.file] : [])];
     const xvfb = trackChild(spawn(xvfbPath, args, { stdio: "ignore" }));
     let spawnError: Error | null = null;
     xvfb.on("error", (err) => {

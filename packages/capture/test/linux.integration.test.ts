@@ -286,10 +286,14 @@ describe.skipIf(!enabled || !findExecutable("xauth", "linux"))("virtual display 
       // With the cookie, a client connects.
       const withCookie = spawnSync("python3", ["-c", OPEN_DISPLAY], { env: display.env({ PATH: process.env.PATH }) });
       expect(withCookie.status).toBe(0);
-      // This same user also connects with DISPLAY alone (localuser), unless the display said apps need XAUTHORITY.
-      const sameUser = spawnSync("python3", ["-c", OPEN_DISPLAY], { env: { PATH: process.env.PATH, DISPLAY: display.display } });
-      if (display.warnings.some((w) => w.includes("XAUTHORITY"))) expect(sameUser.status).not.toBe(0);
-      else expect(sameUser.status).toBe(0);
+      // This same user also connects with DISPLAY alone (localuser). The grant
+      // outlasts the client that made it and every client since, so there is
+      // no "apps need XAUTHORITY" warning.
+      expect(display.warnings).toEqual([]);
+      for (let i = 0; i < 2; i++) {
+        const sameUser = spawnSync("python3", ["-c", OPEN_DISPLAY], { env: { PATH: process.env.PATH, DISPLAY: display.display } });
+        expect(sameUser.status).toBe(0);
+      }
       // With a wrong cookie and as another user (no localuser grant applies), it is refused.
       const bad = join(mkdtempSync(join(tmpdir(), "clipy-badauth-")), "Xauthority");
       execFileSync("xauth", ["-q", "-f", bad, "add", display.display, "MIT-MAGIC-COOKIE-1", "0".repeat(32)]);
